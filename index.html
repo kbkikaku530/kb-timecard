@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB タイムカード</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#17130f;color:#f5efe6;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 16px 32px}
+  h1{font-size:1.25rem;margin:6px 0 2px;letter-spacing:.06em}
+  .clock{font-size:2.6rem;font-weight:900;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+  .date{color:#cbbfa9;font-size:.95rem;margin-bottom:18px}
+  .names{display:flex;gap:10px;width:100%;max-width:420px;margin-bottom:14px}
+  .name{flex:1;padding:16px 0;font-size:1.15rem;font-weight:800;border-radius:12px;border:2px solid #4a3f31;
+        background:#241d15;color:#f5efe6;cursor:pointer}
+  .name.sel{border-color:#e2574c;background:#3a2320;color:#fff}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:420px}
+  .punch{padding:26px 0;font-size:1.3rem;font-weight:900;border:none;border-radius:14px;cursor:pointer;color:#fff}
+  .punch:active{transform:scale(.98)}
+  .in{background:#2e9e5b}.brk{background:#b07d2b}.back{background:#3f7fbf}.out{background:#cf3f36}
+  .msg{margin-top:20px;font-size:1.1rem;font-weight:800;min-height:1.6em;text-align:center}
+  .ng{max-width:420px;text-align:center;margin-top:12vh;line-height:1.9;color:#cbbfa9}
+  .ng b{color:#f5efe6;font-size:1.15rem}
+  .hist{width:100%;max-width:420px;margin-top:10px;color:#cbbfa9;font-size:.9rem;line-height:1.8}
+</style>
+</head>
+<body>
+<div id="app" style="display:none;width:100%;max-width:420px;flex-direction:column;align-items:center">
+  <h1>KB タイムカード</h1>
+  <div class="clock" id="clock">--:--</div>
+  <div class="date" id="date"></div>
+  <div class="names">
+    <button class="name" id="n1" onclick="sel('山梨雛',this)">山梨雛</button>
+    <button class="name" id="n2" onclick="sel('山元楓',this)">山元楓</button>
+  </div>
+  <div class="grid">
+    <button class="punch in" onclick="punch('出勤')">出勤</button>
+    <button class="punch brk" onclick="punch('休憩入り')">休憩入り</button>
+    <button class="punch back" onclick="punch('休憩戻り')">休憩戻り</button>
+    <button class="punch out" onclick="punch('退勤')">退勤</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="hist" id="hist"></div>
+</div>
+<div class="ng" id="ng" style="display:none">
+  <b>職場のQRコードから開いてください</b><br>
+  このページは、工場に貼ってあるQRコードを<br>スマホで読んだときだけ使えます。
+</div>
+<script>
+  const KEY = 'kbw8j2994fxy';
+  const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSflcDFUcfSEsKSJrbYWEHbUc8NlT7u14535lGZuZAMEXUDdtg/formResponse';
+  const E_NAME = 'entry.2024323134';
+  const E_TYPE = 'entry.1511066059';
+  const params = new URLSearchParams(location.search);
+  if (params.get('k') === KEY) {
+    document.getElementById('app').style.display = 'flex';
+  } else {
+    document.getElementById('ng').style.display = 'block';
+  }
+  let who = '';
+  function sel(name, el){
+    who = name;
+    document.querySelectorAll('.name').forEach(b=>b.classList.remove('sel'));
+    el.classList.add('sel');
+    document.getElementById('msg').textContent = '';
+  }
+  function tick(){
+    const d = new Date();
+    const p = n => String(n).padStart(2,'0');
+    document.getElementById('clock').textContent = p(d.getHours())+':'+p(d.getMinutes());
+    document.getElementById('date').textContent =
+      d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+  }
+  tick(); setInterval(tick, 10000);
+  async function punch(type){
+    const msg = document.getElementById('msg');
+    if (!who){ msg.textContent = '先に名前を選んでください'; return; }
+    const d = new Date();
+    const p = n => String(n).padStart(2,'0');
+    const t = p(d.getHours())+':'+p(d.getMinutes());
+    msg.textContent = '送信中…';
+    try {
+      const body = new URLSearchParams();
+      body.append(E_NAME, who); body.append(E_TYPE, type);
+      await fetch(FORM_URL, {method:'POST', mode:'no-cors', body});
+      msg.textContent = who+'さん '+type+' '+t+' 打刻しました';
+      const h = document.getElementById('hist');
+      h.innerHTML = '・'+type+' '+t+'<br>' + h.innerHTML;
+    } catch(e){
+      msg.textContent = '送信できませんでした。もう一度押してください';
+    }
+  }
+</script>
+</body>
+</html>
