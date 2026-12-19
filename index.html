@@ -35,7 +35,7 @@
   <h1>KB タイムカード</h1>
   <div class="clock" id="clock">--:--</div>
   <div class="date" id="date"></div>
-  <div class="loc" id="loc">位置情報を確認しています…</div>
+  <div class="loc" id="loc">位置情報を確認しています…（v2）</div>
   <div class="names">
     <button class="name" id="n1" onclick="sel('山梨雛',this)">山梨雛</button>
     <button class="name" id="n2" onclick="sel('山元楓',this)">山元楓</button>
@@ -84,7 +84,7 @@
     box.textContent = '位置情報を確認しています…';
     navigator.geolocation.getCurrentPosition(pos => {
       const d = distM(pos.coords.latitude, pos.coords.longitude, F_LAT, F_LON);
-      const acc = pos.coords.accuracy || 0;
+      const acc = Math.min(pos.coords.accuracy || 0, 50);
       if (d - acc <= RADIUS) {
         locOk = true;
         document.querySelectorAll('.punch').forEach(b=>b.disabled=false);
